@@ -1,0 +1,59 @@
+[package]
+name = "exponentialcms-client"
+version = "0.0.1"
+edition = "2021"
+rust-version = "1.85"
+resolver = "3"
+description = "Client of the Exponential CMS content REST API, generated from the kernel's headless contract (OpenAPI 3.1)"
+license = "MIT OR LGPL-2.1-or-later OR GPL-2.0-or-later"
+repository = "https://github.com/se7enxweb/exponentialcms-client-rust"
+homepage = "https://github.com/se7enxweb/exponentialcms-client-rust"
+documentation = "https://docs.rs/exponentialcms-client"
+readme = "README.md"
+keywords = ["exponential", "cms", "headless", "openapi", "rest"]
+categories = ["api-bindings", "web-programming::http-client"]
+include = [
+    "/src/**",
+    "/examples/**",
+    "/tests/**",
+    "/schema/**",
+    "/Cargo.toml",
+    "/README.md",
+    "/CHANGELOG.md",
+    "/LICENSING.md",
+    "/LICENSE-*",
+    "/LICENSES/**",
+]
+
+[features]
+default = ["rustls"]
+# TLS with rustls (the default)
+rustls = ["reqwest/rustls"]
+# TLS with the platform's library (OpenSSL, Secure Transport, SChannel)
+native-tls = ["reqwest/native-tls"]
+# blocking::Client: the same operations without an async runtime
+blocking = ["reqwest/blocking"]
+
+[dependencies]
+reqwest = { version = "0.13", default-features = false, features = ["http2", "system-proxy"] }
+serde = { version = "1.0.200", features = ["derive"] }
+serde_json = "1.0.120"
+thiserror = "2.0.3"
+
+[dev-dependencies]
+tokio = { version = "1.40", features = ["macros", "rt-multi-thread"] }
+wiremock = "0.6.2"
+
+[[test]]
+name = "blocking"
+required-features = ["blocking"]
+
+[[example]]
+name = "children"
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(docsrs)"] }

@@ -1,0 +1,15 @@
+# Changelog
+
+## 0.0.1
+
+- Added: The Rust client of the content REST API `/api/content/v1`, generated from the kernel's core contract
+  (OpenAPI 3.1, schema da5fb4df49c5): serde types for every schema and a request builder for every operation.
+- Added: An asynchronous client on reqwest and Tokio with a builder (base URL, language, image aliases, bearer token
+  or API key, user agent, timeout), and a blocking client behind the `blocking` feature; rustls by default,
+  `native-tls` as a feature.
+- Added: Typed errors with the RFC 9457 problem details of the API, `Retry-After` and 304 for `If-None-Match`; the
+  headers of an answer (ETag, schema hash, cache tags, request id) with `send_with_meta()`.
+- Added: The example `children`, which lists the content below a location page by page.
+- Added: CI validates the contract, checks that the generated client is current, runs rustfmt, clippy, the docs and
+  the tests on Linux, Windows and macOS and checks Rust 1.85; the Contract workflow regenerates the client from the
+  kernel's current contract and opens a pull request.

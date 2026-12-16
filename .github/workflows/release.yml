@@ -1,0 +1,70 @@
+name: Release
+
+# A tag v<version> on main whose version is the one in Cargo.toml becomes a GitHub release and, when a crates.io token
+# is there, the crate exponentialcms-client on crates.io. A published version is never changed or replaced; the next
+# fix is the next version (the last position counts on: 0.0.9, 0.0.10).
+
+on:
+  push:
+    tags: ['v*']
+  # A tag whose push started no run, or a release published before the crates.io token existed: run it by hand
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'The existing tag v<version> to release'
+        required: true
+
+permissions:
+  contents: write
+  id-token: write
+
+env:
+  CARGO_TERM_COLOR: always
+  HAS_CRATES_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN != '' }}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.inputs.tag || github.ref }}
+      - name: The tag being released
+        run: |
+          echo "TAG=${{ github.event.inputs.tag || github.ref_name }}" >> "$GITHUB_ENV"
+          echo "VERSION=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)" >> "$GITHUB_ENV"
+      - name: The tag is on main and is the version of Cargo.toml
+        run: |
+          if [ "$TAG" != "v$VERSION" ]; then echo "::error::the tag $TAG is not v$VERSION"; exit 1; fi
+          git fetch --quiet origin main
+          git merge-base --is-ancestor "$(git rev-parse HEAD)" origin/main || { echo "::error::the tag is not on main"; exit 1; }
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 && { echo "the release exists"; exit 0; }
+          notes=$(awk "/^## $VERSION\$/{f=1;next} /^## /{f=0} f" CHANGELOG.md)
+          gh release create "$TAG" --title "$TAG" --notes "$notes"
+      - uses: dtolnay/rust-toolchain@stable
+      # Trusted publishing: a short-lived token for this workflow, once the crate is set up for it on crates.io
+      # (OWNER-CHECKLIST.md). Not used while the secret CARGO_REGISTRY_TOKEN exists.
+      - name: crates.io token by trusted publishing
+        id: auth
+        if: env.HAS_CRATES_TOKEN != 'true'
+        continue-on-error: true
+        uses: rust-lang/crates-io-auth-action@v1
+      - name: crates.io (exponentialcms-client), never a version that is there already
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN || steps.auth.outputs.token }}
+        run: |
+          agent="exponentialcms-client-rust release (https://github.com/se7enxweb/exponentialcms-client-rust)"
+          url="https://crates.io/api/v1/crates/exponentialcms-client/$VERSION"
+          if curl -fsS -A "$agent" "$url" >/dev/null 2>&1; then echo "exponentialcms-client $VERSION is on crates.io already"; exit 0; fi
+          if [ -z "$CARGO_REGISTRY_TOKEN" ]; then
+            echo "::warning::no crates.io token (secret CARGO_REGISTRY_TOKEN or trusted publishing): $VERSION is not published; see OWNER-CHECKLIST.md"
+            exit 0
+          fi
+          cargo publish
+          for _ in $(seq 1 30); do curl -fsS -A "$agent" "$url" >/dev/null 2>&1 && break; sleep 10; done
+          curl -fsS -A "$agent" "$url" >/dev/null && echo "PASS exponentialcms-client $VERSION on crates.io"
