@@ -1,6 +1,6 @@
 [package]
 name = "exponentialcms-client"
-version = "0.0.1"
+version = "0.0.2"
 edition = "2021"
 rust-version = "1.85"
 resolver = "3"
@@ -25,23 +25,30 @@ include = [
 ]
 
 [features]
-default = ["rustls"]
+default = ["client", "rustls"]
+# The HTTP client on reqwest: Client, the request builders, Error, Response. Without it the crate is the value types
+# of the contract (models, SCHEMA_HASH, ContentBase::field), which build for any target, wasm32-wasip2 included.
+client = ["dep:reqwest", "dep:thiserror"]
 # TLS with rustls (the default)
-rustls = ["reqwest/rustls"]
+rustls = ["client", "reqwest/rustls"]
 # TLS with the platform's library (OpenSSL, Secure Transport, SChannel)
-native-tls = ["reqwest/native-tls"]
+native-tls = ["client", "reqwest/native-tls"]
 # blocking::Client: the same operations without an async runtime
-blocking = ["reqwest/blocking"]
+blocking = ["client", "reqwest/blocking"]
 
 [dependencies]
-reqwest = { version = "0.13", default-features = false, features = ["http2", "system-proxy"] }
+reqwest = { version = "0.13", default-features = false, features = ["http2", "system-proxy"], optional = true }
 serde = { version = "1.0.200", features = ["derive"] }
 serde_json = "1.0.120"
-thiserror = "2.0.3"
+thiserror = { version = "2.0.3", optional = true }
 
 [dev-dependencies]
 tokio = { version = "1.40", features = ["macros", "rt-multi-thread"] }
 wiremock = "0.6.2"
+
+[[test]]
+name = "client"
+required-features = ["client"]
 
 [[test]]
 name = "blocking"
@@ -49,6 +56,7 @@ required-features = ["blocking"]
 
 [[example]]
 name = "children"
+required-features = ["client"]
 
 [package.metadata.docs.rs]
 all-features = true

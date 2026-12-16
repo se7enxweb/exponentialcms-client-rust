@@ -40,6 +40,21 @@ jobs:
       - run: cargo clippy --all-targets --all-features -- -D warnings
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo clippy --lib --no-default-features --features native-tls -- -D warnings
+      - run: cargo clippy --lib --no-default-features -- -D warnings
+
+  # Without default features the crate is the value types of the contract, for any target: wasm32-wasip2 here.
+  wasm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-wasip2
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --lib --no-default-features --target wasm32-wasip2
+      - name: No reqwest without the client feature
+        run: |
+          if cargo tree --no-default-features --target wasm32-wasip2 -e normal | grep -q reqwest; then echo "::error::reqwest without the client feature"; exit 1; fi
 
   # The documentation as docs.rs builds it (nightly, --cfg docsrs), without a warning.
   docs:
@@ -75,6 +90,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo check --lib --all-features
       - run: cargo check --lib
+      - run: cargo check --lib --no-default-features
 
   package:
     runs-on: ubuntu-latest

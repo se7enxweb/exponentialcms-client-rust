@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.0.2
+
+- Added: The default feature `client`, which holds the HTTP client on reqwest. With `default-features = false` the
+  crate is the value types of the contract (`models`, `SCHEMA_HASH`, `ContentBase::field`) without reqwest, and
+  builds for `wasm32-wasip2` and any other target, for a transport of your own (the WebAssembly component
+  exponentialcms-client-wasm uses wasi-http). Nothing changes with the default features; `rustls`, `native-tls` and
+  `blocking` turn `client` on.
+- Added: CI builds the crate without default features for `wasm32-wasip2` and checks it with clippy.
+
 ## 0.0.1
 
 - Added: The Rust client of the content REST API `/api/content/v1`, generated from the kernel's core contract

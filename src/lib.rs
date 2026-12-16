@@ -53,6 +53,9 @@
 //!
 //! # Features
 //!
+//! - `client` (default): the HTTP client on reqwest ([`Client`], the request builders, [`Error`]). Without it
+//!   (`default-features = false`) the crate is the value types of the contract: [`models`], [`SCHEMA_HASH`] and
+//!   [`models::ContentBase::field`], for any target, `wasm32-wasip2` included, and any transport of your own.
 //! - `rustls` (default): TLS with rustls.
 //! - `native-tls`: TLS with the platform's library (OpenSSL, Secure Transport, SChannel).
 //! - `blocking`: [`blocking::Client`].
@@ -60,10 +63,14 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
+#[cfg(feature = "client")]
 mod client;
 mod content;
+#[cfg(feature = "client")]
 mod error;
+#[cfg(feature = "client")]
 mod response;
+#[cfg(feature = "client")]
 mod shared;
 
 #[cfg(feature = "blocking")]
@@ -72,13 +79,19 @@ pub mod blocking;
 
 #[rustfmt::skip]
 pub mod models;
+#[cfg(feature = "client")]
+#[cfg_attr(docsrs, doc(cfg(feature = "client")))]
 #[rustfmt::skip]
 pub mod requests;
 
+#[cfg(feature = "client")]
 pub use client::{Client, ClientBuilder};
+#[cfg(feature = "client")]
 pub use error::{Error, Result};
 pub use models::SCHEMA_HASH;
+#[cfg(feature = "client")]
 pub use response::{Response, ResponseMeta};
 
 /// The user agent the client sends unless it is given another.
+#[cfg(feature = "client")]
 pub const USER_AGENT: &str = concat!("exponentialcms-client-rust/", env!("CARGO_PKG_VERSION"));

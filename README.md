@@ -16,7 +16,7 @@ the kernel's current contract every day, validates it as OpenAPI 3.1, regenerate
 
 ```toml
 [dependencies]
-exponentialcms-client = "0.0.1"
+exponentialcms-client = "0.0.2"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
@@ -24,6 +24,7 @@ or `cargo add exponentialcms-client`. The crate needs Rust 1.85 or later.
 
 | Feature | |
 |---|---|
+| `client` (default) | the HTTP client on reqwest; without it (`default-features = false`) the crate is the value types of the contract (`models`, `SCHEMA_HASH`, `field()`), for any target, `wasm32-wasip2` included |
 | `rustls` (default) | TLS with rustls |
 | `native-tls` | TLS with the platform's library (OpenSSL, Secure Transport, SChannel) |
 | `blocking` | `blocking::Client`: the same operations without an async runtime |
