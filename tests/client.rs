@@ -327,8 +327,15 @@ async fn an_answer_that_does_not_follow_the_contract_is_a_decode_error() {
 
 #[test]
 fn the_base_url_must_be_an_http_address() {
-    for url in ["not a url", "ftp://www.example.com/api", "mailto:info@example.com"] {
-        assert!(matches!(Client::new(url), Err(Error::InvalidBaseUrl(_))), "{url}");
+    for url in [
+        "not a url",
+        "ftp://www.example.com/api",
+        "mailto:info@example.com",
+    ] {
+        assert!(
+            matches!(Client::new(url), Err(Error::InvalidBaseUrl(_))),
+            "{url}"
+        );
     }
 }
 

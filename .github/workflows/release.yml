@@ -58,6 +58,8 @@ jobs:
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN || steps.auth.outputs.token }}
         run: |
+          CARGO_REGISTRY_TOKEN=$(printf '%s' "$CARGO_REGISTRY_TOKEN" | tr -d '[:space:]')
+          export CARGO_REGISTRY_TOKEN
           agent="exponentialcms-client-rust release (https://github.com/se7enxweb/exponentialcms-client-rust)"
           url="https://crates.io/api/v1/crates/exponentialcms-client/$VERSION"
           if curl -fsS -A "$agent" "$url" >/dev/null 2>&1; then echo "exponentialcms-client $VERSION is on crates.io already"; exit 0; fi
