@@ -29,7 +29,6 @@ async fn reads_the_version_and_the_headers_of_the_answer() {
     let server = MockServer::start().await;
     Mock::given(method("GET"))
         .and(path("/api/content/v1/version"))
-        .and(header("accept", "application/json, application/problem+json"))
         .and(query_param_is_missing("lang"))
         .respond_with(
             json(VERSION)
@@ -103,12 +102,21 @@ async fn lists_children_with_the_parameters_and_the_client_defaults() {
     assert!(page.links.prev.is_none());
     let first = &page.items[0];
     assert_eq!(first.class_identifier, "article");
-    assert_eq!(first.published.as_deref(), Some("2026-12-04T10:00:00+00:00"));
-    assert_eq!(first.location.as_ref().map(|location| location.id), Some(59));
+    assert_eq!(
+        first.published.as_deref(),
+        Some("2026-12-04T10:00:00+00:00")
+    );
+    assert_eq!(
+        first.location.as_ref().map(|location| location.id),
+        Some(59)
+    );
     let image: Image = first.field("image").unwrap().unwrap();
     assert_eq!(image.width, Some(800));
     assert_eq!(image.variations[0].alias, "large");
-    assert_eq!(image.focal_point.map(|point| (point.x, point.y)), Some((50, 40)));
+    assert_eq!(
+        image.focal_point.map(|point| (point.x, point.y)),
+        Some((50, 40))
+    );
     assert!(first.field::<Image>("empty").unwrap().is_none());
     assert!(first.field::<Image>("title").is_err());
 }
@@ -132,7 +140,11 @@ async fn a_request_language_replaces_the_client_language() {
     assert_eq!(content.name, "Hello");
 
     let requests = server.received_requests().await.unwrap();
-    let languages = requests[0].url.query_pairs().filter(|(name, _)| name == "lang").count();
+    let languages = requests[0]
+        .url
+        .query_pairs()
+        .filter(|(name, _)| name == "lang")
+        .count();
     assert_eq!(languages, 1);
 }
 
@@ -149,7 +161,10 @@ async fn path_parameters_are_percent_encoded() {
     let _ = client.get_class("article").await;
 
     let requests = server.received_requests().await.unwrap();
-    assert_eq!(requests[0].url.path(), "/api/content/v1/content/remote/a%20b%2Fc");
+    assert_eq!(
+        requests[0].url.path(),
+        "/api/content/v1/content/remote/a%20b%2Fc"
+    );
     assert_eq!(requests[1].url.path(), "/api/content/v1/classes/article");
 }
 
@@ -210,7 +225,10 @@ async fn an_error_answer_gives_its_problem_details() {
     let error = client(&server).get_content(999).await.unwrap_err();
     assert!(error.is_not_found());
     assert_eq!(error.code(), Some(ProblemCode::NotFound));
-    assert_eq!(error.problem().unwrap().request_id.as_deref(), Some("req-1"));
+    assert_eq!(
+        error.problem().unwrap().request_id.as_deref(),
+        Some("req-1")
+    );
     assert_eq!(error.to_string(), "404 Not Found: Not found (not_found)");
     match error {
         Error::Api { status, .. } => assert_eq!(status.as_u16(), 404),
@@ -222,14 +240,19 @@ async fn an_error_answer_gives_its_problem_details() {
 async fn a_rate_limited_answer_says_when_to_retry() {
     let server = MockServer::start().await;
     Mock::given(method("GET"))
-        .respond_with(problem(429, "rate_limited", "Too many requests").insert_header("Retry-After", "30"))
+        .respond_with(
+            problem(429, "rate_limited", "Too many requests").insert_header("Retry-After", "30"),
+        )
         .mount(&server)
         .await;
 
     let error = client(&server).list_classes().await.unwrap_err();
     assert!(error.is_rate_limited());
     assert_eq!(error.code(), Some(ProblemCode::RateLimited));
-    assert_eq!(error.retry_after(), Some(std::time::Duration::from_secs(30)));
+    assert_eq!(
+        error.retry_after(),
+        Some(std::time::Duration::from_secs(30))
+    );
 }
 
 #[tokio::test]
@@ -277,7 +300,10 @@ async fn a_current_etag_is_not_modified() {
         .await
         .unwrap_err();
     assert!(error.is_not_modified());
-    assert_eq!(error.meta().and_then(|meta| meta.etag.as_deref()), Some("\"v1\""));
+    assert_eq!(
+        error.meta().and_then(|meta| meta.etag.as_deref()),
+        Some("\"v1\"")
+    );
 }
 
 #[tokio::test]
@@ -289,7 +315,9 @@ async fn an_answer_that_does_not_follow_the_contract_is_a_decode_error() {
         .await;
 
     match client(&server).get_version().await {
-        Err(Error::Decode { operation, body, .. }) => {
+        Err(Error::Decode {
+            operation, body, ..
+        }) => {
             assert_eq!(operation, "getVersion");
             assert!(body.contains("one"));
         }

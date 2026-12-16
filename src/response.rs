@@ -59,7 +59,8 @@ impl ResponseMeta {
                 })
                 .unwrap_or_default(),
             request_id: text("x-request-id"),
-            rate_limit_remaining: text("x-ratelimit-remaining").and_then(|value| value.parse().ok()),
+            rate_limit_remaining: text("x-ratelimit-remaining")
+                .and_then(|value| value.parse().ok()),
         }
     }
 
@@ -69,6 +70,8 @@ impl ResponseMeta {
     /// A different hash is not an error: the client still reads every answer of the core contract. It says that
     /// the installation's classes or the kernel changed, and a client generated from its contract would know more.
     pub fn schema_matches(&self) -> Option<bool> {
-        self.schema_hash.as_deref().map(|hash| hash == crate::SCHEMA_HASH)
+        self.schema_hash
+            .as_deref()
+            .map(|hash| hash == crate::SCHEMA_HASH)
     }
 }

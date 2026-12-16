@@ -40,7 +40,10 @@ impl Client {
         }
     }
 
-    pub(crate) async fn execute<T: DeserializeOwned>(&self, spec: RequestSpec) -> Result<Response<T>> {
+    pub(crate) async fn execute<T: DeserializeOwned>(
+        &self,
+        spec: RequestSpec,
+    ) -> Result<Response<T>> {
         let url = self.config.url(&spec)?;
         let headers = self.config.headers(&spec)?;
         let answer = self.http.get(url).headers(headers).send().await?;

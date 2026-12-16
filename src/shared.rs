@@ -120,7 +120,11 @@ impl Config {
             .collect();
         let defaults = [
             (spec.accepts_language, "lang", &self.language),
-            (spec.accepts_image_aliases, "imageAliases", &self.image_aliases),
+            (
+                spec.accepts_image_aliases,
+                "imageAliases",
+                &self.image_aliases,
+            ),
         ];
         for (accepts, name, value) in defaults {
             if accepts && !pairs.iter().any(|(set, _)| *set == name) {
@@ -149,8 +153,8 @@ impl Config {
         for (name, value) in &spec.headers {
             let header = HeaderName::from_bytes(name.as_bytes())
                 .map_err(|_| Error::InvalidHeader((*name).to_owned()))?;
-            let value =
-                HeaderValue::from_str(value).map_err(|_| Error::InvalidHeader((*name).to_owned()))?;
+            let value = HeaderValue::from_str(value)
+                .map_err(|_| Error::InvalidHeader((*name).to_owned()))?;
             headers.insert(header, value);
         }
         Ok(headers)

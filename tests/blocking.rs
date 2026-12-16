@@ -11,7 +11,11 @@ use exponentialcms_client::models::ProblemCode;
 const PAGE: &str = include_str!("fixtures/page.json");
 
 /// Answers one request with `status` and `body`; gives the base URL and the request's lines.
-fn serve(status: &'static str, content_type: &'static str, body: &'static str) -> (String, mpsc::Receiver<Vec<String>>) {
+fn serve(
+    status: &'static str,
+    content_type: &'static str,
+    body: &'static str,
+) -> (String, mpsc::Receiver<Vec<String>>) {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let address = listener.local_addr().unwrap();
     let (sender, receiver) = mpsc::channel();
@@ -56,8 +60,13 @@ fn lists_children_without_a_runtime() {
     assert_eq!(answer.meta.schema_matches(), Some(true));
 
     let lines = request.recv().unwrap();
-    assert_eq!(lines[0], "GET /api/content/v1/locations/2/children?limit=5&lang=eng-GB HTTP/1.1");
-    assert!(lines.iter().any(|line| line.eq_ignore_ascii_case("authorization: Bearer expk_test")));
+    assert_eq!(
+        lines[0],
+        "GET /api/content/v1/locations/2/children?limit=5&lang=eng-GB HTTP/1.1"
+    );
+    assert!(lines
+        .iter()
+        .any(|line| line.eq_ignore_ascii_case("authorization: Bearer expk_test")));
 }
 
 #[test]
@@ -67,7 +76,11 @@ fn an_error_answer_gives_its_problem_details() {
         "application/problem+json",
         r#"{"type":"urn:exponential:problem:disabled","title":"Disabled","status":404,"code":"disabled"}"#,
     );
-    let error = Client::new(base).unwrap().get_content(1).send().unwrap_err();
+    let error = Client::new(base)
+        .unwrap()
+        .get_content(1)
+        .send()
+        .unwrap_err();
     assert!(error.is_not_found());
     assert_eq!(error.code(), Some(ProblemCode::Disabled));
 }

@@ -25,7 +25,10 @@ impl ContentBase {
     /// assert_eq!(content.field::<String>("title").unwrap().as_deref(), Some("Home"));
     /// assert!(content.field::<String>("missing").unwrap().is_none());
     /// ```
-    pub fn field<T: DeserializeOwned>(&self, identifier: &str) -> Result<Option<T>, serde_json::Error> {
+    pub fn field<T: DeserializeOwned>(
+        &self,
+        identifier: &str,
+    ) -> Result<Option<T>, serde_json::Error> {
         match self.fields.get(identifier) {
             None | Some(serde_json::Value::Null) => Ok(None),
             Some(value) => T::deserialize(value).map(Some),
