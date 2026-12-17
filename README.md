@@ -1,8 +1,8 @@
 # exponentialcms-client (Rust)
 
 The Rust client of the [Exponential](https://github.com/se7enxweb/exponential) content REST API
-(`/api/content/v1`), generated from the kernel's headless contract: the OpenAPI 3.1 document every installation serves
-at `/api/openapi.json` and the kernel keeps as `share/api/exponential-core.openapi.json` (copied to `schema/`, with
+(`/api/content/v1`), generated from the kernel's extended headless contract: the OpenAPI 3.1 document of every kernel feature set,
+which the kernel keeps as `share/api/exponential-extended.openapi.json` (copied to `schema/`, with
 its source commit and schema hash in `schema/SOURCE.json`).
 
 Asynchronous on [reqwest](https://docs.rs/reqwest) and Tokio, with a blocking client behind a feature; serde types for
@@ -16,7 +16,7 @@ the kernel's current contract every day, validates it as OpenAPI 3.1, regenerate
 
 ```toml
 [dependencies]
-exponentialcms-client = "0.0.2"
+exponentialcms-client = "0.0.3"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
@@ -87,9 +87,9 @@ The documentation is on [docs.rs](https://docs.rs/exponentialcms-client).
 
 ## Your own classes
 
-This client covers the kernel's core contract: the operations and value types every installation has. A class's
+This client covers the kernel's extended contract: the operations and value types of every kernel feature set. A class's
 content comes as `Content` with its fields as JSON values. For typed structs of your site's own classes, point the
-generator at its document: `scripts/generate.sh` with `schema/exponential-core.openapi.json` replaced by
+generator at its document: `scripts/generate.sh` with `schema/exponential-extended.openapi.json` replaced by
 `https://www.example.com/api/openapi.json`.
 
 ## Other clients

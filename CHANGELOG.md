@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.0.3
+
+- Updated: The client is generated from the kernel's extended contract `share/api/exponential-extended.openapi.json`
+  (schema `50720e4973cc`, published by se7enxweb/exponential since `d867300022`), every kernel feature set, instead of the core document (schema
+  `da5fb4df49c5`). The scripts take `CONTRACT=core|extended`; this client defaults to extended.
+- Added: The operations of the editorial, media and access feature sets (drafts, versions, diff, locks, locations,
+  translations, approval, scheduling, preview tokens, uploads, image aliases and focal points, access checks) and every
+  other kernel feature set of the extended contract.
+- Updated: `GET /resolve` takes `urlAlias`; `path` is deprecated and still accepted.
+- Updated: `Content` is one object schema instead of an `allOf`, every cacheable GET takes `If-None-Match`, and eztags
+  fields carry `<field>_tags`.
+
 ## 0.0.2
 
 - Added: The default feature `client`, which holds the HTTP client on reqwest. With `default-features = false` the
