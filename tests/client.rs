@@ -2,7 +2,9 @@
 
 use exponentialcms_client::models::{BookmarksAddRequest, Image, Order, ProblemCode, Sort};
 use exponentialcms_client::{Client, Error, SCHEMA_HASH};
-use wiremock::matchers::{body_json, header, header_exists, method, path, query_param, query_param_is_missing};
+use wiremock::matchers::{
+    body_json, header, header_exists, method, path, query_param, query_param_is_missing,
+};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
 const VERSION: &str = include_str!("fixtures/version.json");
@@ -382,7 +384,7 @@ async fn a_refused_delete_is_a_problem() {
         .await;
 
     match client(&server).account_api_keys_revoke(7).await {
-        Err(Error::Api { status, problem }) => {
+        Err(Error::Api { status, problem, .. }) => {
             assert_eq!(status.as_u16(), 403);
             assert_eq!(problem.request_id.as_deref(), Some("req-1"));
         }
@@ -401,7 +403,11 @@ async fn sends_if_none_match_and_reads_not_modified() {
         .mount(&server)
         .await;
 
-    match client(&server).get_content(57).if_none_match("\"c57\"").await {
+    match client(&server)
+        .get_content(57)
+        .if_none_match("\"c57\"")
+        .await
+    {
         Err(Error::NotModified { meta }) => assert_eq!(meta.etag.as_deref(), Some("\"c57\"")),
         other => panic!("not 304: {other:?}"),
     }

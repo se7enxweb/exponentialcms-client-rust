@@ -63,7 +63,9 @@ impl Client {
     /// [`ResolvePath`](crate::requests::ResolvePath).
     pub fn resolve(&self, url_alias: impl Into<String>) -> crate::requests::ResolvePath<'_, Self> {
         let url_alias = url_alias.into();
-        self.resolve_path().url_alias(url_alias.clone()).path(url_alias)
+        self.resolve_path()
+            .url_alias(url_alias.clone())
+            .path(url_alias)
     }
 }
 
