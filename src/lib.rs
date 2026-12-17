@@ -77,11 +77,14 @@ mod shared;
 #[cfg_attr(docsrs, doc(cfg(feature = "blocking")))]
 pub mod blocking;
 
+// generated: a contract field marked deprecated is still read and written, and an operation may take many parameters
 #[rustfmt::skip]
+#[allow(deprecated)]
 pub mod models;
 #[cfg(feature = "client")]
 #[cfg_attr(docsrs, doc(cfg(feature = "client")))]
 #[rustfmt::skip]
+#[allow(deprecated, clippy::too_many_arguments)]
 pub mod requests;
 
 #[cfg(feature = "client")]

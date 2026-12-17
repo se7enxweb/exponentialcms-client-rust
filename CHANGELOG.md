@@ -11,6 +11,14 @@
 - Updated: `GET /resolve` takes `urlAlias`; `path` is deprecated and still accepted.
 - Updated: `Content` is one object schema instead of an `allOf`, every cacheable GET takes `If-None-Match`, and eztags
   fields carry `<field>_tags`.
+- Added: Every operation of the contract, not only the GET ones: POST, PUT, PATCH and DELETE request builders, with
+  the JSON request body as a typed argument (`client.bookmarks_add(BookmarksAddRequest { node_id: 59, .. })`).
+  `scripts/generate.py` also learned list query parameters (comma separated), maps of typed values, values of several
+  types and schemas without a type (kept as `serde_json::Value`), and ignores the validation keywords the server
+  checks.
+- Added: `Client::resolve(alias)` sends the alias as `urlAlias` and as the deprecated `path`, so it reads the same
+  content from kernels before the 6.0.15 contract and current ones. `resolve_path()` takes both as setters.
+- Added: Tests of a POST with a JSON body, a refused DELETE (RFC 9457 problem), and `If-None-Match` with a 304 answer.
 
 ## 0.0.2
 

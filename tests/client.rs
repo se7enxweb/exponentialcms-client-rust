@@ -1,8 +1,8 @@
 //! The asynchronous client against a mock installation (wiremock).
 
-use exponentialcms_client::models::{Image, Order, ProblemCode, Sort};
+use exponentialcms_client::models::{BookmarksAddRequest, Image, Order, ProblemCode, Sort};
 use exponentialcms_client::{Client, Error, SCHEMA_HASH};
-use wiremock::matchers::{header, method, path, query_param, query_param_is_missing};
+use wiremock::matchers::{body_json, header, header_exists, method, path, query_param, query_param_is_missing};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
 const VERSION: &str = include_str!("fixtures/version.json");
@@ -173,6 +173,7 @@ async fn resolves_a_path_and_searches() {
     let server = MockServer::start().await;
     Mock::given(method("GET"))
         .and(path("/api/content/v1/resolve"))
+        .and(query_param("urlAlias", "/about/company"))
         .and(query_param("path", "/about/company"))
         .respond_with(json(CONTENT))
         .expect(1)
@@ -189,7 +190,7 @@ async fn resolves_a_path_and_searches() {
         .await;
 
     let client = client(&server);
-    let content = client.resolve_path("/about/company").await.unwrap();
+    let content = client.resolve("/about/company").await.unwrap();
     assert_eq!(content.id, 57);
     let page = client
         .search("hello world")
@@ -345,4 +346,63 @@ fn debug_output_hides_the_token() {
     assert!(!format!("{builder:?}").contains("expk_secret"));
     let client = builder.build().unwrap();
     assert!(!format!("{client:?}").contains("expk_secret"));
+}
+
+#[tokio::test]
+async fn posts_a_json_body() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/api/content/v1/bookmarks/bookmarks"))
+        .and(header("Content-Type", "application/json"))
+        .and(body_json(serde_json::json!({"nodeId": 59})))
+        .respond_with(json(
+            r#"{"id":5,"kind":"node","nodeId":59,"name":"About us","folderId":0,"readable":true,"url":"/About-us"}"#,
+        ))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let body = BookmarksAddRequest {
+        node_id: 59,
+        ..Default::default()
+    };
+    let bookmark = client(&server).bookmarks_add(body).await.unwrap();
+    assert_eq!(bookmark.id, 5);
+    assert_eq!(bookmark.node_id, Some(59));
+}
+
+#[tokio::test]
+async fn a_refused_delete_is_a_problem() {
+    let server = MockServer::start().await;
+    Mock::given(method("DELETE"))
+        .and(path("/api/content/v1/account/api-keys/7"))
+        .respond_with(problem(403, "forbidden", "Forbidden"))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    match client(&server).account_api_keys_revoke(7).await {
+        Err(Error::Api { status, problem }) => {
+            assert_eq!(status.as_u16(), 403);
+            assert_eq!(problem.request_id.as_deref(), Some("req-1"));
+        }
+        other => panic!("not an API error: {other:?}"),
+    }
+}
+
+#[tokio::test]
+async fn sends_if_none_match_and_reads_not_modified() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/api/content/v1/content/57"))
+        .and(header_exists("If-None-Match"))
+        .respond_with(ResponseTemplate::new(304).insert_header("ETag", "\"c57\""))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    match client(&server).get_content(57).if_none_match("\"c57\"").await {
+        Err(Error::NotModified { meta }) => assert_eq!(meta.etag.as_deref(), Some("\"c57\"")),
+        other => panic!("not 304: {other:?}"),
+    }
 }

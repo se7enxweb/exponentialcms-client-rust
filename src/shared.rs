@@ -6,7 +6,7 @@ use std::fmt;
 use std::time::Duration;
 
 use reqwest::header::{
-    HeaderMap, HeaderName, HeaderValue, ACCEPT, AUTHORIZATION, RETRY_AFTER, USER_AGENT,
+    HeaderMap, HeaderName, HeaderValue, ACCEPT, AUTHORIZATION, CONTENT_TYPE, RETRY_AFTER, USER_AGENT,
 };
 use reqwest::{StatusCode, Url};
 use serde::de::DeserializeOwned;
@@ -14,12 +14,26 @@ use serde::de::DeserializeOwned;
 use crate::models::Problem;
 use crate::{Error, Response, ResponseMeta, Result};
 
+/// The JSON text of a request body. The types of the contract always serialize; `null` stands in should one not.
+pub(crate) fn json_body<T: serde::Serialize>(value: &T) -> Vec<u8> {
+    serde_json::to_vec(value).unwrap_or_else(|_| b"null".to_vec())
+}
+
+/// The HTTP method of a request.
+pub(crate) fn method(spec: &RequestSpec) -> reqwest::Method {
+    reqwest::Method::from_bytes(spec.method.as_bytes()).unwrap_or(reqwest::Method::GET)
+}
+
 /// The timeout of a request when the builder is given none.
 pub(crate) const DEFAULT_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// One request of an operation, as a generated request builder describes it.
 pub(crate) struct RequestSpec {
     pub(crate) operation: &'static str,
+    /// The HTTP method: GET, POST, PUT, PATCH or DELETE.
+    pub(crate) method: &'static str,
+    /// The JSON body of a POST, PUT or PATCH request.
+    pub(crate) body: Option<Vec<u8>>,
     pub(crate) path: Vec<Cow<'static, str>>,
     pub(crate) query: Vec<(&'static str, String)>,
     pub(crate) headers: Vec<(&'static str, String)>,
@@ -149,6 +163,9 @@ impl Config {
         headers.insert(USER_AGENT, self.user_agent.clone());
         if let Some(authorization) = &self.authorization {
             headers.insert(AUTHORIZATION, authorization.clone());
+        }
+        if spec.body.is_some() {
+            headers.insert(CONTENT_TYPE, HeaderValue::from_static("application/json"));
         }
         for (name, value) in &spec.headers {
             let header = HeaderName::from_bytes(name.as_bytes())
