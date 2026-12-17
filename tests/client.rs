@@ -384,7 +384,9 @@ async fn a_refused_delete_is_a_problem() {
         .await;
 
     match client(&server).account_api_keys_revoke(7).await {
-        Err(Error::Api { status, problem, .. }) => {
+        Err(Error::Api {
+            status, problem, ..
+        }) => {
             assert_eq!(status.as_u16(), 403);
             assert_eq!(problem.request_id.as_deref(), Some("req-1"));
         }
