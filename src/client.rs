@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use serde::de::DeserializeOwned;
 
-use crate::shared::{decode, Config, RequestSpec, Settings};
+use crate::shared::{decode, method, Config, RequestSpec, Settings};
 use crate::{Response, Result};
 
 /// The asynchronous client of an installation's content REST API.
@@ -46,11 +46,26 @@ impl Client {
     ) -> Result<Response<T>> {
         let url = self.config.url(&spec)?;
         let headers = self.config.headers(&spec)?;
-        let answer = self.http.get(url).headers(headers).send().await?;
+        let mut request = self.http.request(method(&spec), url).headers(headers);
+        if let Some(body) = spec.body {
+            request = request.body(body);
+        }
+        let answer = request.send().await?;
         let status = answer.status();
         let answer_headers = answer.headers().clone();
         let body = answer.bytes().await?;
         decode(spec.operation, status, &answer_headers, &body)
+    }
+
+    /// The content at a URL alias of the site (`GET /resolve`), e.g. `/About-us`. The alias is sent as
+    /// `urlAlias` and as the deprecated `path`: a kernel before the 6.0.15 contract knows only `path`, a
+    /// current one takes `urlAlias` when both are sent. The builder takes the other parameters of
+    /// [`ResolvePath`](crate::requests::ResolvePath).
+    pub fn resolve(&self, url_alias: impl Into<String>) -> crate::requests::ResolvePath<'_, Self> {
+        let url_alias = url_alias.into();
+        self.resolve_path()
+            .url_alias(url_alias.clone())
+            .path(url_alias)
     }
 }
 

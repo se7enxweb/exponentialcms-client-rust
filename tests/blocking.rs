@@ -36,8 +36,9 @@ fn serve(
         }
         write!(
             stream,
-            "HTTP/1.1 {status}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\nX-Exponential-Schema: da5fb4df49c5\r\nConnection: close\r\n\r\n{body}",
-            body.len()
+            "HTTP/1.1 {status}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\nX-Exponential-Schema: {}\r\nConnection: close\r\n\r\n{body}",
+            body.len(),
+            exponentialcms_client::SCHEMA_HASH
         )
         .unwrap();
         stream.flush().unwrap();

@@ -1,6 +1,6 @@
 use serde::de::DeserializeOwned;
 
-use crate::models::ContentBase;
+use crate::models::{Content, ContentBase};
 
 impl ContentBase {
     /// Reads the field `identifier` as a value type of the contract ([`crate::models::Image`],
@@ -25,6 +25,20 @@ impl ContentBase {
     /// assert_eq!(content.field::<String>("title").unwrap().as_deref(), Some("Home"));
     /// assert!(content.field::<String>("missing").unwrap().is_none());
     /// ```
+    pub fn field<T: DeserializeOwned>(
+        &self,
+        identifier: &str,
+    ) -> Result<Option<T>, serde_json::Error> {
+        match self.fields.get(identifier) {
+            None | Some(serde_json::Value::Null) => Ok(None),
+            Some(value) => T::deserialize(value).map(Some),
+        }
+    }
+}
+
+impl Content {
+    /// Reads the field `identifier` as a value type of the contract or as any other type serde can read it into,
+    /// like [`ContentBase::field`]: `Ok(None)` when the content has no such field or its value is `null`.
     pub fn field<T: DeserializeOwned>(
         &self,
         identifier: &str,
